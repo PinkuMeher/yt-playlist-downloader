@@ -1,0 +1,63 @@
+# 🎬 YT Playlist Downloader
+
+Paste a YouTube playlist link, see every video, and download them
+one by one — or the **whole playlist as a ZIP**.
+
+> Only download videos you own or have permission to download.
+
+## Run the web app
+
+```sh
+pip install -r requirements.txt
+python app.py
+```
+
+Open http://127.0.0.1:5000
+
+Features:
+
+- 🔍 Fetch any playlist (or single video) and list all videos with
+  thumbnails and durations
+- 🎚 Quality picker: best / 720p / 480p / 360p / audio-only (m4a)
+- ⬇️ Download a single video
+- 📦 Download the whole playlist as one ZIP, with live progress
+- 🛡 Skips unavailable/private videos instead of crashing
+
+## Or use the command line (`reel.py`)
+
+```sh
+python reel.py "https://www.youtube.com/playlist?list=..."
+python reel.py "<playlist url>" 720
+```
+
+Videos land in `./downloads/`, numbered in playlist order.
+
+## Why yt-dlp and not pytube?
+
+The classic snippet:
+
+```python
+from pytube import Playlist
+p = Playlist("https://www.youtube.com/playlist?list=...")
+for video in p.videos:
+    video.streams.first().download()
+```
+
+…breaks whenever YouTube changes its player, and `streams.first()`
+often picks a low-quality format. [yt-dlp](https://github.com/yt-dlp/yt-dlp)
+is actively maintained and merges the best video + audio streams,
+so this app uses it under the hood with the same simple idea.
+
+Note: merging best video + audio needs [ffmpeg](https://ffmpeg.org)
+installed. Without it, pick 360p (single-file format) or audio-only.
+
+## What I learned building this
+
+- Flask routes + JSON APIs with a tiny vanilla-JS frontend
+- Background jobs with threads and progress polling
+- Streaming files and building ZIPs on the fly
+- Validating user URLs before handing them to a downloader
+
+## License
+
+MIT — see [LICENSE](LICENSE).
