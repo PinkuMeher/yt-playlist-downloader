@@ -23,6 +23,24 @@ Features:
 - 📦 Download the whole playlist as one ZIP, with live progress
 - 🛡 Skips unavailable/private videos instead of crashing
 
+## No computer? Run it on GitHub Actions (free)
+
+1. Open this repo → **Actions** tab → **Download playlist**
+2. Tap **Run workflow**, paste the playlist link, pick quality and
+   how many videos (keep it small — artifacts have size limits)
+3. Wait for the green tick, open the run, and download
+   **playlist-download** from the Artifacts section
+
+Artifacts expire after 3 days. YouTube sometimes blocks datacenter
+IPs; if a run fails, try again later or run locally.
+
+## Host it as a website (free, optional)
+
+A `render.yaml` is included for [Render](https://render.com)'s free
+tier (New → Blueprint → connect this repo). Free instances sleep
+when idle and downloads can be blocked by YouTube, so Actions or
+local runs are more reliable.
+
 ## Or use the command line (`reel.py`)
 
 ```sh
