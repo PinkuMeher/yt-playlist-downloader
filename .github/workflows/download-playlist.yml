@@ -1,0 +1,65 @@
+name: Download playlist
+
+# Run from the GitHub website/app: Actions tab -> Download playlist ->
+# Run workflow -> paste the playlist link. When it finishes, download
+# the ZIP from the run's "Artifacts" section.
+# Only download videos you own or have permission to download.
+# Keep batches small: artifacts are limited in size and expire.
+
+on:
+  workflow_dispatch:
+    inputs:
+      playlist_url:
+        description: "YouTube playlist (or video) URL"
+        required: true
+        type: string
+      quality:
+        description: "Quality"
+        required: true
+        default: "360"
+        type: choice
+        options: ["best", "720", "480", "360", "audio"]
+      max_videos:
+        description: "Max videos to download (keep small)"
+        required: true
+        default: "5"
+        type: string
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install yt-dlp
+        run: pip install yt-dlp
+      - name: Download videos
+        env:
+          PLAYLIST_URL: ${{ inputs.playlist_url }}
+          QUALITY: ${{ inputs.quality }}
+          MAX_VIDEOS: ${{ inputs.max_videos }}
+        run: |
+          case "$QUALITY" in
+            best)  FORMAT="bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best";;
+            720)   FORMAT="bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]";;
+            480)   FORMAT="bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480]";;
+            360)   FORMAT="bestvideo[height<=360][ext=mp4]+bestaudio[ext=m4a]/best[height<=360]";;
+            audio) FORMAT="bestaudio[ext=m4a]/bestaudio";;
+          esac
+          mkdir -p downloads
+          yt-dlp --format "$FORMAT" --merge-output-format mp4 \
+            --playlist-end "$MAX_VIDEOS" --ignore-errors \
+            --output "downloads/%(playlist_index)02d - %(title).80s.%(ext)s" \
+            "$PLAYLIST_URL"
+          ls -lh downloads
+      - name: Zip downloads
+        run: zip -r playlist.zip downloads
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: playlist-download
+          path: playlist.zip
+          retention-days: 3
