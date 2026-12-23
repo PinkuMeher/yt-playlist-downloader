@@ -23,6 +23,15 @@ Features:
 - 📦 Download the whole playlist as one ZIP, with live progress
 - 🛡 Skips unavailable/private videos instead of crashing
 
+## 🌐 Web frontend (hosted free on GitHub Pages)
+
+**https://pinkumeher.github.io/yt-playlist-downloader/**
+
+Paste a playlist link, pick quality, tap download, get the ZIP —
+right from your phone. First time only, it asks for a GitHub token
+(the page shows the 2-minute steps; the token is stored only on
+your device and can only run Actions on this repo).
+
 ## No computer? Run it on GitHub Actions (free)
 
 1. Open this repo → **Actions** tab → **Download playlist**

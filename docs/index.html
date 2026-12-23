@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎬 YT Playlist Downloader</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#0d1117; color:#e6edf3;
+         margin:0; padding:20px; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .sub { color:#8b949e; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:16px;
+          padding:18px; margin:16px 0; }
+  label { display:block; margin:14px 0 6px; font-weight:600; }
+  input, select { width:100%; box-sizing:border-box; padding:12px;
+    border-radius:10px; border:1px solid #30363d; background:#0d1117;
+    color:#e6edf3; font-size:15px; }
+  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  button { width:100%; padding:14px; margin-top:18px; border-radius:12px;
+    border:0; background:#da3633; color:#fff; font-size:16px;
+    font-weight:700; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  button.secondary { background:#238636; }
+  progress { width:100%; height:18px; margin-top:12px; }
+  .err { color:#f85149; } .ok { color:#3fb950; } .muted { color:#8b949e; }
+  details { margin-top:10px; } summary { cursor:pointer; color:#58a6ff; }
+  ol { padding-left: 20px; } li { margin: 6px 0; }
+  a { color:#58a6ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 YT Playlist Downloader</h1>
+  <p class="sub">Paste a playlist link, tap download, get a ZIP.
+     Runs free on GitHub Actions. Only download videos you own or
+     have permission to download.</p>
+
+  <div class="card">
+    <label>Playlist link</label>
+    <input id="url" type="text"
+      placeholder="https://www.youtube.com/playlist?list=...">
+    <div class="row">
+      <div>
+        <label>Quality</label>
+        <select id="quality">
+          <option value="360" selected>360p (fast)</option>
+          <option value="480">480p</option>
+          <option value="720">720p</option>
+          <option value="best">Best</option>
+          <option value="audio">Audio only</option>
+        </select>
+      </div>
+      <div>
+        <label>Max videos</label>
+        <input id="max" type="number" value="5" min="1" max="20">
+      </div>
+    </div>
+    <label>GitHub token (one-time setup, saved only on this phone)</label>
+    <input id="token" type="password" placeholder="github_pat_...">
+    <details>
+      <summary>How do I get a token? (2 minutes, one time)</summary>
+      <ol>
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">github.com/settings/personal-access-tokens/new</a></li>
+        <li>Name: <b>yt-downloader</b>, Expiration: 90 days</li>
+        <li>Repository access: <b>Only select repositories</b> →
+            <b>yt-playlist-downloader</b></li>
+        <li>Permissions → Repository permissions → <b>Actions</b> →
+            <b>Read and write</b></li>
+        <li>Generate token, copy it, paste it above</li>
+      </ol>
+      <p class="muted">The token never leaves your phone except to
+         api.github.com. It can only run Actions on this one repo.</p>
+    </details>
+    <button id="go" onclick="start()">⬇️ Start download</button>
+    <progress id="bar" value="0" max="100" hidden></progress>
+    <p id="status"></p>
+    <button id="zipBtn" class="secondary" hidden>📦 Download ZIP</button>
+  </div>
+
+  <p class="muted">Note: YouTube sometimes blocks GitHub's servers.
+     If a run fails, wait a bit and try again, or run the app locally
+     (see the <a href="https://github.com/PinkuMeher/yt-playlist-downloader">repo README</a>).</p>
+</div>
+
+<script>
+const OWNER = 'PinkuMeher', REPO = 'yt-playlist-downloader';
+const WORKFLOW = 'download-playlist.yml';
+const $ = id => document.getElementById(id);
+$('token').value = localStorage.getItem('gh_token') || '';
+
+function setStatus(text, cls) {
+  $('status').textContent = text;
+  $('status').className = cls || '';
+}
+
+async function api(path, options) {
+  const res = await fetch('https://api.github.com' + path, {
+    ...options,
+    headers: {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': 'Bearer ' + $('token').value.trim(),
+      ...(options && options.headers)
+    }
+  });
+  return res;
+}
+
+async function start() {
+  const url = $('url').value.trim();
+  const token = $('token').value.trim();
+  if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+    setStatus('Please paste a YouTube playlist link.', 'err'); return;
+  }
+  if (!token) {
+    setStatus('Please add your GitHub token first (see steps above).', 'err');
+    return;
+  }
+  localStorage.setItem('gh_token', token);
+  $('go').disabled = true;
+  $('zipBtn').hidden = true;
+  $('bar').hidden = false; $('bar').value = 5;
+  setStatus('Starting download on GitHub…');
+  const startedAt = new Date().toISOString();
+  const res = await api(
+    `/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+      method: 'POST',
+      body: JSON.stringify({ ref: 'main', inputs: {
+        playlist_url: url,
+        quality: $('quality').value,
+        max_videos: String($('max').value || 5)
+      }})
+    });
+  if (res.status !== 204) {
+    setStatus('Could not start (HTTP ' + res.status +
+      '). Check your token has Actions read/write on this repo.', 'err');
+    $('go').disabled = false; return;
+  }
+  setStatus('Download running… this can take a few minutes.');
+  poll(startedAt);
+}
+
+async function poll(startedAt) {
+  for (let i = 0; i < 120; i++) {
+    await new Promise(r => setTimeout(r, 10000));
+    const res = await api(
+      `/repos/${OWNER}/${REPO}/actions/runs?event=workflow_dispatch&per_page=5`);
+    if (!res.ok) continue;
+    const data = await res.json();
+    const run = (data.workflow_runs || [])
+      .find(r => r.created_at >= startedAt);
+    if (!run) continue;
+    $('bar').value = run.status === 'completed' ? 100 : 50;
+    setStatus('Status: ' + run.status +
+      (run.conclusion ? ' · ' + run.conclusion : ''));
+    if (run.status === 'completed') {
+      $('go').disabled = false;
+      if (run.conclusion === 'success') {
+        setStatus('Done! 🎉', 'ok');
+        showZip(run.id);
+      } else {
+        setStatus('Run failed — YouTube may have blocked GitHub\'s ' +
+          'server. Wait a few minutes and try again. Details: ' +
+          run.html_url, 'err');
+      }
+      return;
+    }
+  }
+  setStatus('Still running — check the Actions tab on GitHub.', 'muted');
+  $('go').disabled = false;
+}
+
+async function showZip(runId) {
+  const res = await api(
+    `/repos/${OWNER}/${REPO}/actions/runs/${runId}/artifacts`);
+  const data = await res.json();
+  const artifact = (data.artifacts || [])[0];
+  if (!artifact) { setStatus('No ZIP found for this run.', 'err'); return; }
+  const btn = $('zipBtn');
+  btn.hidden = false;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    setStatus('Preparing ZIP download…');
+    const dl = await api(
+      `/repos/${OWNER}/${REPO}/actions/artifacts/${artifact.id}/zip`);
+    const blob = await dl.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'playlist.zip';
+    a.click();
+    setStatus('ZIP downloaded ✓', 'ok');
+    btn.disabled = false;
+  };
+}
+</script>
+</body>
+</html>
