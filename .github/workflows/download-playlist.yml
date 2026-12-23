@@ -53,10 +53,10 @@ jobs:
           yt-dlp --format "$FORMAT" --merge-output-format mp4 \
             --playlist-end "$MAX_VIDEOS" --ignore-errors \
             --output "downloads/%(playlist_index)02d - %(title).80s.%(ext)s" \
-            "$PLAYLIST_URL"
+            "$PLAYLIST_URL" || true
           ls -lh downloads
       - name: Zip downloads
-        run: zip -r playlist.zip downloads
+        run: ls downloads && zip -r playlist.zip downloads
       - name: Upload ZIP artifact
         uses: actions/upload-artifact@v4
         with:
