@@ -48,9 +48,16 @@ IPs; if a run fails, try again later or run locally.
 The static frontend alone cannot download — something must run
 yt-dlp. For a public version anyone can use:
 
-1. Tap: https://render.com/deploy?repo=https://github.com/PinkuMeher/yt-playlist-downloader
-2. Sign in with GitHub, keep the free plan, deploy
-3. Copy your Render URL (like `https://yt-playlist-downloader.onrender.com`)
+**Option A — Hugging Face Spaces (easiest, no card):**
+create a free account at huggingface.co, New Space → Docker,
+upload the files from the `space/` folder. Your backend URL is
+`https://<username>-yt-playlist-downloader.hf.space`.
+
+**Option B — Oracle Cloud Always Free (most powerful):**
+free VM forever (4 ARM cores, 24 GB RAM, 10 TB/month), card
+needed only for signup verification. Run the Docker image there.
+
+**Option C — Render:** one-click blueprint in `render.yaml`.
 4. Open the frontend, paste that URL in **Backend server URL** —
    now anyone with the frontend link can download, no token, no fork
 
