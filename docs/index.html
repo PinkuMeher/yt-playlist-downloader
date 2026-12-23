@@ -56,7 +56,13 @@
         <input id="max" type="number" value="5" min="1" max="20">
       </div>
     </div>
-    <label>GitHub token (one-time setup, saved only on this phone)</label>
+    <label>Backend server URL (for everyone, no token)</label>
+    <input id="backend" type="text"
+      placeholder="https://yt-playlist-downloader.onrender.com">
+    <p class="muted">If a backend URL is filled, downloads run on that
+       server for anyone. Leave empty to use GitHub Actions with your
+       own token instead.</p>
+    <label>GitHub token (only for Actions mode)</label>
     <input id="token" type="password" placeholder="github_pat_...">
     <details>
       <summary>How do I get a token? (2 minutes, one time)</summary>
@@ -88,6 +94,7 @@ const OWNER = 'PinkuMeher', REPO = 'yt-playlist-downloader';
 const WORKFLOW = 'download-playlist.yml';
 const $ = id => document.getElementById(id);
 $('token').value = localStorage.getItem('gh_token') || '';
+$('backend').value = localStorage.getItem('backend_url') || '';
 
 function setStatus(text, cls) {
   $('status').textContent = text;
@@ -108,6 +115,8 @@ async function api(path, options) {
 
 async function start() {
   const url = $('url').value.trim();
+  const backend = $('backend').value.trim().replace(/\/$/, '');
+  if (backend) return startBackend(url, backend);
   const token = $('token').value.trim();
   if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
     setStatus('Please paste a YouTube playlist link.', 'err'); return;
@@ -138,6 +147,53 @@ async function start() {
   }
   setStatus('Download running… this can take a few minutes.');
   poll(startedAt);
+}
+
+async function startBackend(url, backend) {
+  if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+    setStatus('Please paste a YouTube playlist link.', 'err'); return;
+  }
+  localStorage.setItem('backend_url', backend);
+  $('go').disabled = true;
+  $('zipBtn').hidden = true;
+  $('bar').hidden = false; $('bar').value = 5;
+  setStatus('Waking the free server… first visit can take ~1 minute.');
+  try {
+    const res = await fetch(backend + '/api/download-all', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url, quality: $('quality').value})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Server error');
+    setStatus('Download running on the server…');
+    for (let i = 0; i < 180; i++) {
+      await new Promise(r => setTimeout(r, 5000));
+      const job = await (await fetch(
+        backend + '/api/job/' + data.job_id)).json();
+      if (job.total) $('bar').value = 100 * job.done / job.total;
+      setStatus(`Downloading ${job.done}/${job.total}: ${job.current || ''}`);
+      if (job.status === 'done') {
+        $('bar').value = 100;
+        setStatus('Done! 🎉', 'ok');
+        const btn = $('zipBtn');
+        btn.hidden = false;
+        btn.onclick = () => {
+          window.location = backend + '/api/job/' + data.job_id + '/zip';
+        };
+        break;
+      }
+      if (job.status === 'error') {
+        setStatus('Server error: ' + job.error +
+          ' (YouTube may have blocked the server IP — try again later.)',
+          'err');
+        break;
+      }
+    }
+  } catch (e) {
+    setStatus('Could not reach the backend: ' + e.message, 'err');
+  } finally {
+    $('go').disabled = false;
+  }
 }
 
 async function poll(startedAt) {

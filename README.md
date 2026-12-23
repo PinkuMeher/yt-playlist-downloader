@@ -43,6 +43,20 @@ your device and can only run Actions on this repo).
 Artifacts expire after 3 days. YouTube sometimes blocks datacenter
 IPs; if a run fails, try again later or run locally.
 
+## 🌍 Make it public for everyone (free backend, no token)
+
+The static frontend alone cannot download — something must run
+yt-dlp. For a public version anyone can use:
+
+1. Tap: https://render.com/deploy?repo=https://github.com/PinkuMeher/yt-playlist-downloader
+2. Sign in with GitHub, keep the free plan, deploy
+3. Copy your Render URL (like `https://yt-playlist-downloader.onrender.com`)
+4. Open the frontend, paste that URL in **Backend server URL** —
+   now anyone with the frontend link can download, no token, no fork
+
+Free-tier honesty: the server sleeps after ~15 min idle (first
+visit ~1 min wake-up), and YouTube sometimes blocks datacenter IPs.
+
 ## Host it as a website (free, optional)
 
 A `render.yaml` is included for [Render](https://render.com)'s free

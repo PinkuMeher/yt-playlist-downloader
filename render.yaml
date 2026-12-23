@@ -1,12 +1,14 @@
-# Optional: host the web app free on Render (render.com).
-# New -> Blueprint -> connect this repo. Note: free instances sleep
-# when idle, storage is temporary, and YouTube sometimes blocks
-# datacenter IPs, so downloads may fail there. GitHub Actions or
-# running locally is more reliable.
+# Free public backend on Render (render.com).
+# One-click: https://render.com/deploy?repo=https://github.com/PinkuMeher/yt-playlist-downloader
+# Free tier: sleeps after ~15 min idle (first visit takes ~1 min to
+# wake), 512 MB RAM. YouTube sometimes blocks datacenter IPs, so a
+# download can fail even though the app is fine.
 services:
   - type: web
     name: yt-playlist-downloader
-    runtime: python
+    runtime: docker
     plan: free
-    buildCommand: pip install -r requirements.txt gunicorn
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --timeout 600
+    healthCheckPath: /
+    envVars:
+      - key: MAX_VIDEOS
+        value: "20"

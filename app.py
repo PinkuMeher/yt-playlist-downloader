@@ -26,7 +26,15 @@ from yt_dlp import YoutubeDL
 
 app = Flask(__name__)
 
-MAX_VIDEOS = 100
+
+@app.after_request
+def add_cors(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return response
+
+MAX_VIDEOS = int(os.environ.get("MAX_VIDEOS", "100"))
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,20}$")
 JOBS = {}  # job_id -> {status, done, total, current, zip_path, error}
 
@@ -191,6 +199,11 @@ def api_job_zip(job_id):
     name = re.sub(r"[^\w\- ]+", "", job.get("title") or "playlist").strip()
     return send_file(job["zip_path"], as_attachment=True,
                      download_name=f"{name or 'playlist'}.zip")
+
+
+@app.get("/health")
+def health():
+    return jsonify(ok=True)
 
 
 @app.get("/")
